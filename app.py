@@ -90,6 +90,12 @@ def load_asana_tasks(client_name):
     except Exception as e:
         return []
 
+def get_primary_contact_value(client_data, field, default_val):
+    items = client_data.get(field)
+    if items and isinstance(items, list) and len(items) > 0:
+        return items[0].get('value', default_val)
+    return default_val
+
 client_list = lookup_clients(search_query)
 
 if client_list:
@@ -114,10 +120,10 @@ if client_list:
     with col1:
         st.metric(label="Pipeline Stage", value=selected_client.get('stage', 'N/A').title())
     with col2:
-        email_val = selected_client.get('emails', [{}])[0].get('value', 'No Email') if selected_client.get('emails') else 'No Email'
+        email_val = get_primary_contact_value(selected_client, 'emails', 'No Email')
         st.write(f"📧 **Primary Email:** {email_val}")
     with col3:
-        phone_val = selected_client.get('phones', [{}])[0].get('value', 'No Phone') if selected_client.get('phones') else 'No Phone'
+        phone_val = get_primary_contact_value(selected_client, 'phones', 'No Phone')
         st.write(f"📱 **Primary Phone:** {phone_val}")
     
     # Row 2: Pulling the Deep Data (Correspondence & Timeline Notes)
