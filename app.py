@@ -28,12 +28,28 @@ search_query = st.sidebar.text_input("🔍 Search Database by Client Name:", val
 def lookup_clients(query):
     url = "https://api.followupboss.com/v1/people"
     params = {"limit": 50, "sort": "updated"}
+
     if query:
-        params["name"] = query
+        query_stripped = query.strip()
+        if " " in query_stripped:
+            parts = query_stripped.split(maxsplit=1)
+            params["firstName"] = parts[0]
+            params["lastName"] = parts[1]
+        else:
+            params["name"] = query_stripped
+
     try:
         response = requests.get(url, auth=(FUB_API_KEY, ''), params=params)
         if response.status_code == 200:
-            return response.json().get("people", [])
+            people = response.json().get("people", [])
+            if people:
+                return people
+            elif query:
+                # Fallback to top 50 most recently updated clients
+                fallback_params = {"limit": 50, "sort": "updated"}
+                fallback_response = requests.get(url, auth=(FUB_API_KEY, ''), params=fallback_params)
+                if fallback_response.status_code == 200:
+                    return fallback_response.json().get("people", [])
         return []
     except:
         return []
