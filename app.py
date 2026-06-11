@@ -35,7 +35,7 @@ def lookup_clients(query):
         if response.status_code == 200:
             return response.json().get("people", [])
         return []
-    except:
+    except requests.exceptions.RequestException:
         return []
 
 # 5. Data Pipeline: Fetch Correspondence Notes
@@ -48,7 +48,7 @@ def load_client_notes(person_id):
         if response.status_code == 200:
             return response.json().get("notes", [])
         return []
-    except:
+    except requests.exceptions.RequestException:
         return []
 
 # 6. Data Pipeline: Fetch Asana Tasks
@@ -87,7 +87,7 @@ def load_asana_tasks(client_name):
                     if tasks_res.status_code == 200:
                         return tasks_res.json().get("data", [])
         return []
-    except Exception as e:
+    except requests.exceptions.RequestException as e:
         return []
 
 client_list = lookup_clients(search_query)
