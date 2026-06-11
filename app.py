@@ -23,33 +23,29 @@ else:
 st.sidebar.header("Navigation & Search")
 search_query = st.sidebar.text_input("🔍 Search Database by Client Name:", value="Pattie Takeuchi", placeholder="Type a real client's name...")
 
-# 4. Data Pipeline: Fetch Client Profile
-@st.cache_data(ttl=5)
-def lookup_clients(query):
-    url = "https://api.followupboss.com/v1/people"
-    params = {"limit": 50, "sort": "updated"}
-    if query:
-        params["name"] = query
+def fetch_fub_api(endpoint, params=None):
+    url = f"https://api.followupboss.com/v1/{endpoint}"
     try:
         response = requests.get(url, auth=(FUB_API_KEY, ''), params=params)
         if response.status_code == 200:
-            return response.json().get("people", [])
+            return response.json().get(endpoint, [])
         return []
     except:
         return []
 
+# 4. Data Pipeline: Fetch Client Profile
+@st.cache_data(ttl=5)
+def lookup_clients(query):
+    params = {"limit": 50, "sort": "updated"}
+    if query:
+        params["name"] = query
+    return fetch_fub_api("people", params)
+
 # 5. Data Pipeline: Fetch Correspondence Notes
 @st.cache_data(ttl=10)
 def load_client_notes(person_id):
-    url = "https://api.followupboss.com/v1/notes"
     params = {"personId": person_id, "limit": 30, "sort": "created DESC"}
-    try:
-        response = requests.get(url, auth=(FUB_API_KEY, ''), params=params)
-        if response.status_code == 200:
-            return response.json().get("notes", [])
-        return []
-    except:
-        return []
+    return fetch_fub_api("notes", params)
 
 # 6. Data Pipeline: Fetch Asana Tasks
 @st.cache_data(ttl=10)
