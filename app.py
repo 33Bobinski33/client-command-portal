@@ -1,6 +1,13 @@
 import streamlit as st
 import requests
 
+# Create a global session for connection pooling to improve performance
+@st.cache_resource
+def get_session():
+    return requests.Session()
+
+session = get_session()
+
 # 1. Page Layout
 st.set_page_config(page_title="Client Command Portal", layout="wide")
 st.title("💼 Client Command Portal")
@@ -24,7 +31,7 @@ def lookup_clients(query):
     if query:
         params["q"] = query
     try:
-        response = requests.get(url, auth=(FUB_API_KEY, ''), params=params)
+        response = session.get(url, auth=(FUB_API_KEY, ''), params=params)
         if response.status_code == 200:
             return response.json().get("people", [])
         return []
@@ -37,7 +44,7 @@ def load_client_notes(person_id):
     url = "https://api.followupboss.com/v1/notes"
     params = {"personId": person_id, "limit": 30, "sort": "created DESC"}
     try:
-        response = requests.get(url, auth=(FUB_API_KEY, ''), params=params)
+        response = session.get(url, auth=(FUB_API_KEY, ''), params=params)
         if response.status_code == 200:
             return response.json().get("notes", [])
         return []
