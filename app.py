@@ -1,6 +1,12 @@
 import streamlit as st
 import requests
 
+def get_primary_contact_value(client_data, key, default_msg):
+    items = client_data.get(key)
+    if items and isinstance(items, list) and len(items) > 0:
+        return items[0].get('value', default_msg)
+    return default_msg
+
 # 1. Page Layout
 st.set_page_config(page_title="Client Command Portal", layout="wide")
 st.title("💼 Client Command Portal")
@@ -114,10 +120,10 @@ if client_list:
     with col1:
         st.metric(label="Pipeline Stage", value=selected_client.get('stage', 'N/A').title())
     with col2:
-        email_val = selected_client.get('emails', [{}])[0].get('value', 'No Email') if selected_client.get('emails') else 'No Email'
+        email_val = get_primary_contact_value(selected_client, 'emails', 'No Email')
         st.write(f"📧 **Primary Email:** {email_val}")
     with col3:
-        phone_val = selected_client.get('phones', [{}])[0].get('value', 'No Phone') if selected_client.get('phones') else 'No Phone'
+        phone_val = get_primary_contact_value(selected_client, 'phones', 'No Phone')
         st.write(f"📱 **Primary Phone:** {phone_val}")
     
     # Row 2: Pulling the Deep Data (Correspondence & Timeline Notes)
