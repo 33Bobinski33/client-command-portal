@@ -1,5 +1,9 @@
 import streamlit as st
 import requests
+import bleach
+from bleach.css_sanitizer import CSSSanitizer
+
+css_sanitizer = CSSSanitizer()
 
 # 1. Page Layout
 st.set_page_config(page_title="Client Command Portal", layout="wide")
@@ -92,9 +96,14 @@ if client_list:
             created_by = note.get('createdByName', 'System')
             note_body = note.get('body', '')
             
+            # Sanitize the HTML before rendering it
+            allowed_tags = bleach.sanitizer.ALLOWED_TAGS | {'p', 'br', 'strong', 'em', 'u', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'a', 'span'}
+            allowed_attributes = {'a': ['href', 'title'], 'span': ['style']}
+            safe_note_body = bleach.clean(note_body, tags=allowed_tags, attributes=allowed_attributes, strip=True, css_sanitizer=css_sanitizer)
+
             with st.expander(f"📆 {note_date} | Logged by: {created_by}"):
                 # Render the note content cleanly (handles HTML formatting automatically)
-                st.markdown(note_body, unsafe_allow_html=True)
+                st.markdown(safe_note_body, unsafe_allow_html=True)
     else:
         st.warning("No recent call logs, correspondence, or notes found inside this client's CRM history.")
         
