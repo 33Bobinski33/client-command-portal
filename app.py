@@ -93,15 +93,17 @@ def load_asana_tasks(client_name):
 client_list = lookup_clients(search_query)
 
 if client_list:
-    client_names = [f"{c.get('firstName', '')} {c.get('lastName', '')}".strip() for c in client_list]
-    
     st.sidebar.subheader("🎯 Selection Queue")
-    selected_client_name = st.sidebar.selectbox("Select Target Client File:", client_names)
     
-    selected_client = next(
-        c for c in client_list 
-        if f"{c.get('firstName', '')} {c.get('lastName', '')}".strip() == selected_client_name
+    def format_client_name(c):
+        return f"{c.get('firstName', '')} {c.get('lastName', '')}".strip()
+
+    selected_client = st.sidebar.selectbox(
+        "Select Target Client File:",
+        options=client_list,
+        format_func=format_client_name
     )
+    selected_client_name = format_client_name(selected_client)
     
     # Extract Client Metadata
     client_id = selected_client.get('id')
