@@ -29,7 +29,7 @@ def lookup_clients(query):
     url = "https://api.followupboss.com/v1/people"
     params = {"limit": 50, "sort": "updated"}
     if query:
-        params["name"] = query
+        params["q"] = query
     try:
         response = requests.get(url, auth=(FUB_API_KEY, ''), params=params)
         if response.status_code == 200:
