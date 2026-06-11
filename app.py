@@ -48,14 +48,12 @@ client_list = lookup_clients(search_query)
 
 if client_list:
     client_names = [f"{c.get('firstName', '')} {c.get('lastName', '')}".strip() for c in client_list]
+    client_map = dict(zip(client_names, client_list))
     
     st.subheader("🎯 Selection Queue")
     selected_client_name = st.selectbox("Select Target Client File:", client_names)
     
-    selected_client = next(
-        c for c in client_list 
-        if f"{c.get('firstName', '')} {c.get('lastName', '')}".strip() == selected_client_name
-    )
+    selected_client = client_map.get(selected_client_name)
     
     # Extract Client Metadata
     client_id = selected_client.get('id')
