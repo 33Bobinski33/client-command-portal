@@ -10,7 +10,7 @@ st.write("---")
 if "FUB_API_KEY" in st.secrets:
     FUB_API_KEY = str(st.secrets["FUB_API_KEY"]).strip()
 else:
-    st.error("⚠️ FUB_API_KEY is missing from secrets.")
+    st.error("⚠️ FUB_API_KEY is missing completely from Streamlit Secrets.")
     st.stop()
 
 if "ASANA_API_KEY" in st.secrets:
@@ -19,25 +19,30 @@ else:
     st.warning("⚠️ ASANA_API_KEY is missing from secrets. Running in sandbox mode.")
     ASANA_API_KEY = None
 
-# 3. Pull Recent Active Database Batch
-@st.cache_data(ttl=60)
+# 3. Pull Recent Active Database Batch with Diagnostics
+@st.cache_data(ttl=5)
 def load_recent_clients():
     url = "https://api.followupboss.com/v1/people"
     params = {"limit": 100, "sort": "updated"}
     try:
         response = requests.get(url, auth=(FUB_API_KEY, ''), params=params)
         if response.status_code == 200:
-            return response.json().get("people", [])
-        return []
-    except:
-        return []
+            return response.json().get("people", []), None
+        else:
+            return [], f"API Rejected Key (Status Code: {response.status_code}) - {response.text}"
+    except Exception as e:
+        return [], f"Network Connection Connection Failed: {str(e)}"
 
-client_list = load_recent_clients()
+client_list, error_msg = load_recent_clients()
+
+if error_msg:
+    st.error(f"🔍 Diagnostic Error Information:\n\n{error_msg}")
+    st.stop()
 
 if client_list:
     client_names = [f"{c.get('firstName', '')} {c.get('lastName', '')}".strip() for c in client_list]
     
-    # 4. Sidebar Native Search Dropdown
+    # Sidebar Native Search Dropdown
     st.sidebar.header("Navigation & Search")
     selected_client_name = st.sidebar.selectbox("🔍 Search & Select Client:", client_names)
     
@@ -49,10 +54,9 @@ if client_list:
     client_id = selected_client.get('id')
     background_info = selected_client.get('background', 'No background profile details entered yet.')
     
-    # 5. Main Dashboard View
+    # Main Dashboard View
     st.markdown(f"## 👤 Client File: **{selected_client_name}**")
     
-    # Core Metrics
     col1, col2, col3 = st.columns(3)
     with col1:
         st.metric(label="Pipeline Stage", value=selected_client.get('stage', 'N/A').title())
@@ -84,7 +88,7 @@ if client_list:
     except:
         st.error("Unable to load live interaction timeline.")
         
-    # 6. Alex's Asana Operational Board Layout
+    # Alex's Asana Operational Board Layout
     st.write("---")
     st.write("### 🚀 Alex's Operations Hub (Asana Blueprint)")
     
@@ -99,6 +103,5 @@ if client_list:
     with as_col3:
         st.markdown("#### ✅ Firm / Completed Tasks")
         st.success("🎉 **Initial CRM onboarding complete**")
-
 else:
-    st.error("Failed to connect to CRM database batch. Please check your FUB_API_KEY.")
+    st.error("No data returned from CRM.")
