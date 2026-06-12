@@ -21,21 +21,18 @@ else:
 
 # 3. Sidebar: Live Search Bar & Client Selection
 st.sidebar.header("Navigation & Search")
-search_query = st.sidebar.text_input("🔍 Search Database by Client Name:", value="Pattie Takeuchi", placeholder="Type a real client's name...")
 
 # 4. Data Pipeline: Fetch Client Profile
 @st.cache_data(ttl=5)
-def lookup_clients(query):
+def load_clients():
     url = "https://api.followupboss.com/v1/people"
-    params = {"limit": 50, "sort": "updated"}
-    if query:
-        params["name"] = query
+    params = {"limit": 100, "sort": "updated"}
     try:
         response = requests.get(url, auth=(FUB_API_KEY, ''), params=params)
         if response.status_code == 200:
             return response.json().get("people", [])
         return []
-    except:
+    except requests.exceptions.RequestException:
         return []
 
 # 5. Data Pipeline: Fetch Correspondence Notes
@@ -48,7 +45,7 @@ def load_client_notes(person_id):
         if response.status_code == 200:
             return response.json().get("notes", [])
         return []
-    except:
+    except requests.exceptions.RequestException:
         return []
 
 # 6. Data Pipeline: Fetch Asana Tasks
@@ -87,16 +84,16 @@ def load_asana_tasks(client_name):
                     if tasks_res.status_code == 200:
                         return tasks_res.json().get("data", [])
         return []
-    except Exception as e:
+    except requests.exceptions.RequestException:
         return []
 
-client_list = lookup_clients(search_query)
+client_list = load_clients()
 
 if client_list:
     client_names = [f"{c.get('firstName', '')} {c.get('lastName', '')}".strip() for c in client_list]
     
     st.sidebar.subheader("🎯 Selection Queue")
-    selected_client_name = st.sidebar.selectbox("Select Target Client File:", client_names)
+    selected_client_name = st.sidebar.selectbox("🔍 Search & Select Client:", client_names)
     
     selected_client = next(
         c for c in client_list 
