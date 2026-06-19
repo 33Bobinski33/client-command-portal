@@ -19,6 +19,18 @@ else:
     st.warning("⚠️ ASANA_API_KEY is missing from secrets. Running in sandbox mode.")
     ASANA_API_KEY = None
 
+@st.cache_data(ttl=60)
+def load_client_notes(client_id):
+    url_notes = "https://api.followupboss.com/v1/notes"
+    notes_params = {"personId": client_id, "limit": 15, "sort": "created DESC"}
+    try:
+        notes_resp = requests.get(url_notes, auth=(FUB_API_KEY, ''), params=notes_params)
+        if notes_resp.status_code == 200:
+            return notes_resp.json().get("notes", [])
+        return []
+    except requests.exceptions.RequestException:
+        return None
+
 # 3. Pull Recent Active Database Batch with Diagnostics
 @st.cache_data(ttl=5)
 def load_recent_clients():
@@ -73,20 +85,17 @@ if client_list:
     
     # Correspondence Timeline
     st.write("### 💬 Live Correspondence Timeline")
-    url_notes = "https://api.followupboss.com/v1/notes"
-    notes_params = {"personId": client_id, "limit": 15, "sort": "created DESC"}
-    try:
-        notes_resp = requests.get(url_notes, auth=(FUB_API_KEY, ''), params=notes_params)
-        notes = notes_resp.json().get("notes", []) if notes_resp.status_code == 200 else []
-        if notes:
-            for note in notes:
-                note_date = note.get('created', '')[:10]
-                with st.expander(f"📆 {note_date} | Logged by: {note.get('createdByName', 'System')}"):
-                    st.markdown(note.get('body', ''), unsafe_allow_html=True)
-        else:
-            st.warning("No recent history logged for this client profile.")
-    except:
+    notes = load_client_notes(client_id)
+
+    if notes is None:
         st.error("Unable to load live interaction timeline.")
+    elif notes:
+        for note in notes:
+            note_date = note.get('created', '')[:10]
+            with st.expander(f"📆 {note_date} | Logged by: {note.get('createdByName', 'System')}"):
+                st.markdown(note.get('body', ''), unsafe_allow_html=True)
+    else:
+        st.warning("No recent history logged for this client profile.")
         
     # Alex's Asana Operational Board Layout
     st.write("---")
