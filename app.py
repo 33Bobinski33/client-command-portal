@@ -85,8 +85,10 @@ if client_list:
                     st.markdown(note.get('body', ''), unsafe_allow_html=True)
         else:
             st.warning("No recent history logged for this client profile.")
-    except:
-        st.error("Unable to load live interaction timeline.")
+    except requests.exceptions.RequestException as e:
+        st.error(f"Network error loading interaction timeline: {e}")
+    except Exception as e:
+        st.error(f"Unexpected error loading interaction timeline: {e}")
         
     # Alex's Asana Operational Board Layout
     st.write("---")
