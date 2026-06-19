@@ -39,8 +39,12 @@ if error_msg:
     st.error(f"🔍 Diagnostic Error Information:\n\n{error_msg}")
     st.stop()
 
+def format_client_name(client):
+    """Formats a client dictionary into a full name string."""
+    return f"{client.get('firstName', '')} {client.get('lastName', '')}".strip()
+
 if client_list:
-    client_names = [f"{c.get('firstName', '')} {c.get('lastName', '')}".strip() for c in client_list]
+    client_names = [format_client_name(c) for c in client_list]
     
     # Sidebar Native Search Dropdown
     st.sidebar.header("Navigation & Search")
@@ -48,7 +52,7 @@ if client_list:
     
     selected_client = next(
         c for c in client_list 
-        if f"{c.get('firstName', '')} {c.get('lastName', '')}".strip() == selected_client_name
+        if format_client_name(c) == selected_client_name
     )
     
     client_id = selected_client.get('id')
