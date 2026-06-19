@@ -13,12 +13,6 @@ else:
     st.error("⚠️ FUB_API_KEY is missing completely from Streamlit Secrets.")
     st.stop()
 
-if "ASANA_API_KEY" in st.secrets:
-    ASANA_API_KEY = str(st.secrets["ASANA_API_KEY"]).strip()
-else:
-    st.warning("⚠️ ASANA_API_KEY is missing from secrets. Running in sandbox mode.")
-    ASANA_API_KEY = None
-
 # 3. Pull Recent Active Database Batch with Diagnostics
 @st.cache_data(ttl=5)
 def load_recent_clients():
