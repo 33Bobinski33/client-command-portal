@@ -85,7 +85,7 @@ if client_list:
                     st.markdown(note.get('body', ''), unsafe_allow_html=True)
         else:
             st.warning("No recent history logged for this client profile.")
-    except:
+    except requests.exceptions.RequestException:
         st.error("Unable to load live interaction timeline.")
         
     # Alex's Asana Operational Board Layout
