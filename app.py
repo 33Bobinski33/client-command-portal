@@ -40,20 +40,27 @@ if error_msg:
     st.stop()
 
 if client_list:
-    client_names = [f"{c.get('firstName', '')} {c.get('lastName', '')}".strip() for c in client_list]
+    client_dict = {c.get('id'): c for c in client_list if c.get('id') is not None}
+
+    def format_client_name(cid):
+        c = client_dict.get(cid, {})
+        return f"{c.get('firstName', '')} {c.get('lastName', '')}".strip()
     
     # Sidebar Native Search Dropdown
     st.sidebar.header("Navigation & Search")
-    selected_client_name = st.sidebar.selectbox("🔍 Search & Select Client:", client_names)
-    
-    selected_client = next(
-        c for c in client_list 
-        if f"{c.get('firstName', '')} {c.get('lastName', '')}".strip() == selected_client_name
+    selected_client_id = st.sidebar.selectbox(
+        "🔍 Search & Select Client:",
+        options=list(client_dict.keys()),
+        format_func=format_client_name
     )
     
+    selected_client = client_dict[selected_client_id]
+
     client_id = selected_client.get('id')
     background_info = selected_client.get('background', 'No background profile details entered yet.')
     
+    selected_client_name = format_client_name(client_id)
+
     # Main Dashboard View
     st.markdown(f"## 👤 Client File: **{selected_client_name}**")
     
