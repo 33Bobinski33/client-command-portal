@@ -1,5 +1,7 @@
 import streamlit as st
 import requests
+import bleach
+from bleach.css_sanitizer import CSSSanitizer
 
 # 1. Page Configuration
 st.set_page_config(page_title="Client Command Portal", layout="wide")
@@ -79,10 +81,28 @@ if client_list:
         notes_resp = requests.get(url_notes, auth=(FUB_API_KEY, ''), params=notes_params)
         notes = notes_resp.json().get("notes", []) if notes_resp.status_code == 200 else []
         if notes:
+            # Prepare bleach sanitizer once
+            css_sanitizer = CSSSanitizer()
+            allowed_tags = list(bleach.sanitizer.ALLOWED_TAGS) + [
+                'p', 'div', 'span', 'strong', 'em', 'br', 'ul', 'ol', 'li',
+                'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'blockquote', 'hr', 'a', 'img'
+            ]
+            allowed_attributes = {
+                '*': ['style', 'class'],
+                'a': ['href', 'title', 'target'],
+                'img': ['src', 'alt', 'width', 'height']
+            }
             for note in notes:
                 note_date = note.get('created', '')[:10]
                 with st.expander(f"📆 {note_date} | Logged by: {note.get('createdByName', 'System')}"):
-                    st.markdown(note.get('body', ''), unsafe_allow_html=True)
+                    raw_body = note.get('body', '')
+                    safe_body = bleach.clean(
+                        raw_body,
+                        tags=allowed_tags,
+                        attributes=allowed_attributes,
+                        css_sanitizer=css_sanitizer
+                    )
+                    st.markdown(safe_body, unsafe_allow_html=True)
         else:
             st.warning("No recent history logged for this client profile.")
     except:
