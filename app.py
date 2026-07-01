@@ -19,19 +19,26 @@ else:
     st.warning("⚠️ ASANA_API_KEY is missing from secrets. Running in sandbox mode.")
     ASANA_API_KEY = None
 
+
 # 3. Pull Recent Active Database Batch with Diagnostics
 @st.cache_data(ttl=5)
 def load_recent_clients():
     url = "https://api.followupboss.com/v1/people"
     params = {"limit": 100, "sort": "updated"}
     try:
-        response = requests.get(url, auth=(FUB_API_KEY, ''), params=params)
+        response = requests.get(url, auth=(FUB_API_KEY, ""), params=params, timeout=10)
         if response.status_code == 200:
             return response.json().get("people", []), None
         else:
-            return [], f"API Rejected Key (Status Code: {response.status_code}) - {response.text}"
+            return (
+                [],
+                f"API Rejected Key (Status Code: {response.status_code}) - {response.text}",
+            )
+    except requests.exceptions.RequestException as e:
+        return [], f"Network Request Failed: {str(e)}"
     except Exception as e:
-        return [], f"Network Connection Connection Failed: {str(e)}"
+        return [], f"Unexpected Error: {str(e)}"
+
 
 client_list, error_msg = load_recent_clients()
 
@@ -40,58 +47,86 @@ if error_msg:
     st.stop()
 
 if client_list:
-    client_names = [f"{c.get('firstName', '')} {c.get('lastName', '')}".strip() for c in client_list]
-    
+    client_names = [
+        f"{c.get('firstName', '')} {c.get('lastName', '')}".strip() for c in client_list
+    ]
+
     # Sidebar Native Search Dropdown
     st.sidebar.header("Navigation & Search")
-    selected_client_name = st.sidebar.selectbox("🔍 Search & Select Client:", client_names)
-    
-    selected_client = next(
-        c for c in client_list 
-        if f"{c.get('firstName', '')} {c.get('lastName', '')}".strip() == selected_client_name
+    selected_client_name = st.sidebar.selectbox(
+        "🔍 Search & Select Client:", client_names
     )
-    
-    client_id = selected_client.get('id')
-    background_info = selected_client.get('background', 'No background profile details entered yet.')
-    
+
+    selected_client = next(
+        c
+        for c in client_list
+        if f"{c.get('firstName', '')} {c.get('lastName', '')}".strip()
+        == selected_client_name
+    )
+
+    client_id = selected_client.get("id")
+    background_info = selected_client.get(
+        "background", "No background profile details entered yet."
+    )
+
     # Main Dashboard View
     st.markdown(f"## 👤 Client File: **{selected_client_name}**")
-    
+
     col1, col2, col3 = st.columns(3)
     with col1:
-        st.metric(label="Pipeline Stage", value=selected_client.get('stage', 'N/A').title())
+        st.metric(
+            label="Pipeline Stage", value=selected_client.get("stage", "N/A").title()
+        )
     with col2:
-        email_val = selected_client.get('emails', [{}])[0].get('value', 'No Email') if selected_client.get('emails') else 'No Email'
+        email_val = (
+            selected_client.get("emails", [{}])[0].get("value", "No Email")
+            if selected_client.get("emails")
+            else "No Email"
+        )
         st.write(f"📧 **Primary Email:** {email_val}")
     with col3:
-        phone_val = selected_client.get('phones', [{}])[0].get('value', 'No Phone') if selected_client.get('phones') else 'No Phone'
+        phone_val = (
+            selected_client.get("phones", [{}])[0].get("value", "No Phone")
+            if selected_client.get("phones")
+            else "No Phone"
+        )
         st.write(f"📱 **Primary Phone:** {phone_val}")
-    
+
     st.write("---")
     st.write("### 📂 Profile Notes & Relationships")
     st.info(background_info)
-    
+
     # Correspondence Timeline
     st.write("### 💬 Live Correspondence Timeline")
     url_notes = "https://api.followupboss.com/v1/notes"
     notes_params = {"personId": client_id, "limit": 15, "sort": "created DESC"}
     try:
-        notes_resp = requests.get(url_notes, auth=(FUB_API_KEY, ''), params=notes_params)
-        notes = notes_resp.json().get("notes", []) if notes_resp.status_code == 200 else []
+        notes_resp = requests.get(
+            url_notes, auth=(FUB_API_KEY, ""), params=notes_params, timeout=10
+        )
+        notes = (
+            notes_resp.json().get("notes", []) if notes_resp.status_code == 200 else []
+        )
         if notes:
             for note in notes:
-                note_date = note.get('created', '')[:10]
-                with st.expander(f"📆 {note_date} | Logged by: {note.get('createdByName', 'System')}"):
-                    st.markdown(note.get('body', ''), unsafe_allow_html=True)
+                note_date = note.get("created", "")[:10]
+                with st.expander(
+                    f"📆 {note_date} | Logged by: {note.get('createdByName', 'System')}"
+                ):
+                    st.markdown(note.get("body", ""), unsafe_allow_html=True)
         else:
             st.warning("No recent history logged for this client profile.")
-    except:
-        st.error("Unable to load live interaction timeline.")
-        
+    except requests.exceptions.RequestException as e:
+        st.error(f"Network error loading live interaction timeline: {str(e)}")
+    except Exception as e:
+        st.error(
+            f"Unable to load live interaction timeline due to unexpected error: {str(e)}"
+        )
+
     # Alex's Asana Operational Board Layout
     st.write("---")
     st.write("### 🚀 Alex's Operations Hub (Asana Blueprint)")
-    
+
     as_col1, as_col2, as_col3 = st.columns(3)
     with as_col1:
         st.markdown("#### 📋 To-Do / Intake")
