@@ -30,8 +30,10 @@ def load_recent_clients():
             return response.json().get("people", []), None
         else:
             return [], f"API Rejected Key (Status Code: {response.status_code}) - {response.text}"
-    except Exception as e:
-        return [], f"Network Connection Connection Failed: {str(e)}"
+    except requests.exceptions.RequestException:
+        return [], "Network connection failed. Please check your internet connection or try again later."
+    except Exception:
+        return [], "An unexpected error occurred while loading clients."
 
 client_list, error_msg = load_recent_clients()
 
@@ -85,8 +87,10 @@ if client_list:
                     st.markdown(note.get('body', ''), unsafe_allow_html=True)
         else:
             st.warning("No recent history logged for this client profile.")
-    except:
-        st.error("Unable to load live interaction timeline.")
+    except requests.exceptions.RequestException:
+        st.error("Network connection failed when trying to load live interaction timeline.")
+    except Exception:
+        st.error("An unexpected error occurred while loading live interaction timeline.")
         
     # Alex's Asana Operational Board Layout
     st.write("---")
