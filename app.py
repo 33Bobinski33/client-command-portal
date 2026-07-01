@@ -25,7 +25,7 @@ def load_recent_clients():
     url = "https://api.followupboss.com/v1/people"
     params = {"limit": 100, "sort": "updated"}
     try:
-        response = requests.get(url, auth=(FUB_API_KEY, ''), params=params)
+        response = requests.get(url, auth=(FUB_API_KEY, ''), params=params, timeout=10)
         if response.status_code == 200:
             return response.json().get("people", []), None
         else:
@@ -76,7 +76,7 @@ if client_list:
     url_notes = "https://api.followupboss.com/v1/notes"
     notes_params = {"personId": client_id, "limit": 15, "sort": "created DESC"}
     try:
-        notes_resp = requests.get(url_notes, auth=(FUB_API_KEY, ''), params=notes_params)
+        notes_resp = requests.get(url_notes, auth=(FUB_API_KEY, ''), params=notes_params, timeout=10)
         notes = notes_resp.json().get("notes", []) if notes_resp.status_code == 200 else []
         if notes:
             for note in notes:
@@ -85,8 +85,10 @@ if client_list:
                     st.markdown(note.get('body', ''), unsafe_allow_html=True)
         else:
             st.warning("No recent history logged for this client profile.")
-    except:
-        st.error("Unable to load live interaction timeline.")
+    except requests.exceptions.RequestException as e:
+        st.error(f"Network error loading live interaction timeline: {str(e)}")
+    except Exception as e:
+        st.error(f"Unexpected error loading live interaction timeline: {str(e)}")
         
     # Alex's Asana Operational Board Layout
     st.write("---")
