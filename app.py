@@ -29,7 +29,7 @@ def load_recent_clients():
         if response.status_code == 200:
             return response.json().get("people", []), None
         else:
-            return [], f"API Rejected Key (Status Code: {response.status_code}) - {response.text}"
+            return [], f"API Rejected Key (Status Code: {response.status_code})"
     except Exception as e:
         return [], f"Network Connection Connection Failed: {str(e)}"
 
