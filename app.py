@@ -1,5 +1,7 @@
 import streamlit as st
 import requests
+import bleach
+from bleach.css_sanitizer import CSSSanitizer
 
 # 1. Page Configuration
 st.set_page_config(page_title="Client Command Portal", layout="wide")
@@ -25,7 +27,7 @@ def load_recent_clients():
     url = "https://api.followupboss.com/v1/people"
     params = {"limit": 100, "sort": "updated"}
     try:
-        response = requests.get(url, auth=(FUB_API_KEY, ''), params=params)
+        response = requests.get(url, auth=(FUB_API_KEY, ''), params=params, timeout=10)
         if response.status_code == 200:
             return response.json().get("people", []), None
         else:
@@ -76,17 +78,20 @@ if client_list:
     url_notes = "https://api.followupboss.com/v1/notes"
     notes_params = {"personId": client_id, "limit": 15, "sort": "created DESC"}
     try:
-        notes_resp = requests.get(url_notes, auth=(FUB_API_KEY, ''), params=notes_params)
+        notes_resp = requests.get(url_notes, auth=(FUB_API_KEY, ''), params=notes_params, timeout=10)
         notes = notes_resp.json().get("notes", []) if notes_resp.status_code == 200 else []
         if notes:
             for note in notes:
                 note_date = note.get('created', '')[:10]
                 with st.expander(f"📆 {note_date} | Logged by: {note.get('createdByName', 'System')}"):
-                    st.markdown(note.get('body', ''), unsafe_allow_html=True)
+                    safe_body = bleach.clean(note.get('body', ''), css_sanitizer=CSSSanitizer(), tags=bleach.sanitizer.ALLOWED_TAGS + ['p', 'div', 'span', 'br', 'strong', 'em', 'u', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'ul', 'ol', 'li', 'a', 'img'])
+                    st.markdown(safe_body, unsafe_allow_html=True)
         else:
             st.warning("No recent history logged for this client profile.")
-    except:
-        st.error("Unable to load live interaction timeline.")
+    except requests.exceptions.RequestException:
+        st.error("Network error while loading live interaction timeline.")
+    except Exception:
+        st.error("Unexpected error while loading live interaction timeline.")
         
     # Alex's Asana Operational Board Layout
     st.write("---")
